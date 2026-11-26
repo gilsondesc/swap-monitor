@@ -210,6 +210,15 @@ export async function fetchSideShiftQuote(
     };
   }
 
-  // O endpoint consultivo GET /pair/:from/:to é o padrão para cotações variáveis
+  // Usa POST /v2/quotes para obter a cotação real executável (settleAmount já inclui
+  // spread e taxa de rede da SideShift). Caso falhe, faz fallback para GET /v2/pair.
+  const fixedQuote = await postQuote(amount, targetNetwork, targetAsset);
+  if (fixedQuote.success) {
+    return fixedQuote;
+  }
+
+  console.warn(
+    `[${PROVIDER}] fallback para GET /pair (${targetNetwork}) após falha no POST /quotes: ${fixedQuote.error}`,
+  );
   return getPair(amount, targetNetwork, targetAsset);
 }

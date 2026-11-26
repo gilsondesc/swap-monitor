@@ -404,11 +404,11 @@ describe('calculator-catalog', () => {
     expect(Object.keys(catalog.providers)).toEqual(['sideshift', 'puroswap']);
   });
 
-  it('redes de recebimento exatamente na ordem X Layer, Ethereum, Solana, Robinhood', () => {
+  it('redes de recebimento exatamente na ordem X Layer, Solana, Ethereum, Robinhood', () => {
     const usdg = catalog.receive.find((r: { asset: string }) => r.asset === 'USDG');
-    expect(usdg.networks).toEqual(['xlayer', 'ethereum', 'solana', 'robinhood']);
+    expect(usdg.networks).toEqual(['xlayer', 'solana', 'ethereum', 'robinhood']);
     expect(usdg.networks.map((n: string) => catalog.networks[n].label))
-      .toEqual(['X Layer', 'Ethereum', 'Solana', 'Robinhood']);
+      .toEqual(['X Layer', 'Solana', 'Ethereum', 'Robinhood']);
   });
 
   it('modos e rotas dos provedores', () => {
@@ -416,7 +416,7 @@ describe('calculator-catalog', () => {
     expect(key).toBe('DEPIX:liquid>USDG');
     expect(catalog.providers.sideshift.mode).toBe('cached');
     expect(catalog.providers.puroswap.mode).toBe('manual');
-    expect(catalog.providers.sideshift.routes[key]).toEqual(['ethereum', 'solana', 'robinhood']);
+    expect(catalog.providers.sideshift.routes[key]).toEqual(['solana', 'ethereum', 'robinhood']);
     expect(catalog.providers.puroswap.routes[key]).toEqual(['xlayer']);
   });
 

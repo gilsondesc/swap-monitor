@@ -49,7 +49,7 @@
       var r = catalog.providers.sideshift.routes['DEPIX:liquid>USDG'];
       if (Array.isArray(r) && r.length > 0) return r;
     }
-    return ['ethereum', 'solana', 'robinhood'];
+    return ['solana', 'ethereum', 'robinhood'];
   }
 
   function assetLabel(id) {

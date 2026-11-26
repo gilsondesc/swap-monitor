@@ -115,15 +115,15 @@
     ],
 
     // ==============================================================
-    // 4. OPÇÕES DE RECEBIMENTO (Ordem exata: X Layer, Ethereum, Solana, Robinhood)
+    // 4. OPÇÕES DE RECEBIMENTO (Ordem exata: X Layer, Solana, Ethereum, Robinhood)
     // ==============================================================
     receive: [
       {
         asset: 'USDG',
         networks: [
           'xlayer',    // 1. X Layer (Puro Swap)
-          'ethereum',  // 2. Ethereum (SideShift)
-          'solana',    // 3. Solana (SideShift)
+          'solana',    // 2. Solana (SideShift)
+          'ethereum',  // 3. Ethereum (SideShift)
           'robinhood', // 4. Robinhood (SideShift)
         ],
       },
@@ -141,7 +141,7 @@
         badgeLabel: 'MONITOR',
         monitorProviderId: 'sideshift',
         routes: {
-          'DEPIX:liquid>USDG': ['ethereum', 'solana', 'robinhood'],
+          'DEPIX:liquid>USDG': ['solana', 'ethereum', 'robinhood'],
         },
       },
 

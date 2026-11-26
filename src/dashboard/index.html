@@ -6,7 +6,7 @@
   <title>Swap Monitor</title>
   <meta name="description" content="Monitor de cotações DEPIX (Liquid) para USDG (Ethereum, Solana, Robinhood) via SideShift" />
   <link rel="icon" type="image/svg+xml" href="favicon.svg" />
-  <link rel="stylesheet" href="style.css" />
+  <link rel="stylesheet" href="style.css?v=3" />
   <!-- Calculadora (estilos isolados em #calculator-section) -->
   <link rel="stylesheet" href="calculator.css" />
   <!-- Chart.js via CDN -->
@@ -24,7 +24,7 @@
         <div class="logo-icon">📊</div>
         <div>
           <div class="logo-text">Swap Monitor</div>
-          <div class="logo-sub">DEPIX (Liquid) → USDG (Ethereum / Solana / Robinhood)</div>
+          <div class="logo-sub">DEPIX (Liquid) → USDG (Solana / Ethereum / Robinhood)</div>
         </div>
       </div>
       <div class="header-status">
@@ -110,8 +110,8 @@
           <thead>
             <tr>
               <th>Hora</th>
-              <th>Ethereum (USDG)</th>
               <th>Solana (USDG)</th>
+              <th>Ethereum (USDG)</th>
               <th>Robinhood (USDG)</th>
               <th>Melhor Rota</th>
             </tr>
@@ -148,13 +148,13 @@
           </button>
         </div>
         <div class="calc-sideshift-grid" id="calc-sideshift-cards">
-          <!-- Renderizado dinamicamente via calculator.js para Ethereum, Solana e Robinhood -->
+          <!-- Renderizado dinamicamente via calculator.js para Solana, Ethereum e Robinhood -->
           <div class="calc-side-card calc-card-loading">
-            <div class="calc-card-net">Ethereum</div>
+            <div class="calc-card-net">Solana</div>
             <div class="calc-card-val">Consultando...</div>
           </div>
           <div class="calc-side-card calc-card-loading">
-            <div class="calc-card-net">Solana</div>
+            <div class="calc-card-net">Ethereum</div>
             <div class="calc-card-val">Consultando...</div>
           </div>
           <div class="calc-side-card calc-card-loading">

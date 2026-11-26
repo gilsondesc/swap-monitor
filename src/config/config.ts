@@ -68,7 +68,7 @@ export const config = {
   destinationNetworks: (process.env['DESTINATION_NETWORKS']
     ?.split(',')
     .map((s) => s.trim().toLowerCase())
-    .filter(Boolean) ?? ['ethereum', 'solana', 'robinhood']),
+    .filter(Boolean) ?? ['solana', 'ethereum', 'robinhood']),
 
   // Ativos monitorados
   swap: {
@@ -82,7 +82,7 @@ export const config = {
       networks: (process.env['DESTINATION_NETWORKS']
         ?.split(',')
         .map((s) => s.trim().toLowerCase())
-        .filter(Boolean) ?? ['ethereum', 'solana', 'robinhood']),
+        .filter(Boolean) ?? ['solana', 'ethereum', 'robinhood']),
     },
   },
 

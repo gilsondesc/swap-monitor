@@ -251,7 +251,15 @@ async function fetchComparison() {
     const comp = data.routeComparison || data.comparison;
     renderBestBanner(comp);
 
-    const items = (data.routes && data.routes.length > 0) ? data.routes : (data.providers || []);
+    const rawItems = (data.routes && data.routes.length > 0) ? data.routes : (data.providers || []);
+    const PREFERRED_ORDER = ['solana', 'ethereum', 'robinhood'];
+    const items = [...rawItems].sort((a, b) => {
+      const netA = (a.destination_network || '').toLowerCase();
+      const netB = (b.destination_network || '').toLowerCase();
+      const idxA = PREFERRED_ORDER.indexOf(netA);
+      const idxB = PREFERRED_ORDER.indexOf(netB);
+      return (idxA === -1 ? 999 : idxA) - (idxB === -1 ? 999 : idxB);
+    });
     const bestKey = comp?.best_route?.route_key || comp?.best_network;
 
     // Renderizar cards
@@ -329,8 +337,8 @@ async function fetchHistoryTable() {
 
       return `<tr>
         <td>${fmtTime(ts + ':00Z')}</td>
-        <td class="${ethCls}">${eth != null ? fmt(eth, 4) : '<span class="muted-cell">—</span>'}</td>
         <td class="${solCls}">${sol != null ? fmt(sol, 4) : '<span class="muted-cell">—</span>'}</td>
+        <td class="${ethCls}">${eth != null ? fmt(eth, 4) : '<span class="muted-cell">—</span>'}</td>
         <td class="${robCls}">${rob != null ? fmt(rob, 4) : '<span class="muted-cell">—</span>'}</td>
         <td class="best-cell">${bestName}</td>
       </tr>`;
@@ -555,12 +563,12 @@ async function loadConfig() {
       sourceCurrency = data.swap.source?.asset || 'DEPIX';
       const sub = document.querySelector('.logo-sub');
       if (sub) {
-        sub.textContent = `${sourceCurrency} (Liquid) → ${targetCurrency} (Ethereum / Solana / Robinhood)`;
+        sub.textContent = `${sourceCurrency} (Liquid) → ${targetCurrency} (Solana / Ethereum / Robinhood)`;
       }
       const th1 = document.querySelector('thead tr th:nth-child(2)');
-      if (th1) th1.textContent = `Ethereum (${targetCurrency})`;
+      if (th1) th1.textContent = `Solana (${targetCurrency})`;
       const th2 = document.querySelector('thead tr th:nth-child(3)');
-      if (th2) th2.textContent = `Solana (${targetCurrency})`;
+      if (th2) th2.textContent = `Ethereum (${targetCurrency})`;
       const th3 = document.querySelector('thead tr th:nth-child(4)');
       if (th3) th3.textContent = `Robinhood (${targetCurrency})`;
     }
