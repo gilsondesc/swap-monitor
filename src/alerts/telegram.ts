@@ -8,6 +8,11 @@ import {
   upsertTelegramAlertState,
 } from '../database/db';
 import type { ProviderStats } from '../services/statistics.service';
+import {
+  getMarketUsdBrl,
+  calcEffectiveBrlPerUsd,
+  calcSpreadVsMarketPct,
+} from '../services/fx.service';
 
 // ----------------------------------------------------------------
 // Envio básico (mantido da versão anterior — sem alterações)
@@ -122,6 +127,7 @@ function buildOpportunityMessage(
   destNetwork = config.swap.destination.network,
   sourceAsset = config.swap.source.asset,
   sourceNetwork = config.swap.source.network,
+  marketUsdBrl: number | null = null,
 ): string {
   const providerLabel = provider === 'sideshift' ? 'SideShift' : provider;
   const networkLabel = destNetwork.charAt(0).toUpperCase() + destNetwork.slice(1);
@@ -152,12 +158,27 @@ function buildOpportunityMessage(
     ? `\n💸 Líquido (após taxas até OKX):\n${netQuoted.toFixed(6)} ${destAsset}`
     : '';
 
+  const effectiveAmount = netQuoted ?? quotedAmount;
+  const effectiveBrl = calcEffectiveBrlPerUsd(amount, effectiveAmount);
+  const spreadPct = effectiveBrl !== null && marketUsdBrl !== null
+    ? calcSpreadVsMarketPct(effectiveBrl, marketUsdBrl)
+    : null;
+
+  const brlLine = effectiveBrl !== null
+    ? `\n💱 Preço efetivo:\nR$ ${effectiveBrl.toFixed(4).replace('.', ',')} / ${destAsset}`
+    : '';
+  const spreadLine = spreadPct !== null && marketUsdBrl !== null
+    ? `\n📉 Dólar mercado: R$ ${marketUsdBrl.toFixed(4).replace('.', ',')} | Spread: ${spreadPct >= 0 ? '+' : ''}${spreadPct.toFixed(2)}%`
+    : '';
+
   return (
     `🔔 <b>OPORTUNIDADE DE SWAP</b>\n\n` +
     `${sourceAsset} (${sourceNetLabel}) → ${destAsset} (${networkLabel})\n\n` +
     `💰 Valor analisado:\n${amount.toLocaleString('pt-BR')} ${sourceAsset}\n` +
     `💵 Cotação atual:\n${quotedAmount.toFixed(6)} ${destAsset}` +
     netLine +
+    brlLine +
+    spreadLine +
     avgLine +
     improvLine +
     bestLine +
@@ -281,13 +302,21 @@ export async function evaluateAndSendOpportunityAlert(
       }
     }
 
-    // ── Calcular melhorias ────────────────────────────────────────
+    // ── Calcular melhorias e spread ───────────────────────────────
     const pctVsLastAlert  = state.last_alert_rate !== null
       ? calcImprovementPct(currentRate, state.last_alert_rate)
       : null;
 
     const pctVsAvg24h = stats.average_24h !== null
       ? calcImprovementPct(currentRate, stats.average_24h)
+      : null;
+
+    const fxQuote = await getMarketUsdBrl();
+    const marketUsdBrl = fxQuote?.usdBrl ?? null;
+    const netAmount = (stats as Partial<{ net_quoted_amount: number | null }>).net_quoted_amount ?? currentRate;
+    const effectiveBrl = calcEffectiveBrlPerUsd(amount, netAmount);
+    const spreadPct = effectiveBrl !== null && marketUsdBrl !== null
+      ? calcSpreadVsMarketPct(effectiveBrl, marketUsdBrl)
       : null;
 
     // Critério A: melhoria vs último alerta (se existir e for suficiente)
@@ -298,7 +327,11 @@ export async function evaluateAndSendOpportunityAlert(
                       pctVsAvg24h >= minPct &&
                       stats.count >= 2;
 
-    if (!criteriaA && !criteriaB) {
+    // Critério C (opcional): spread vs dólar de mercado <= TELEGRAM_MAX_SPREAD_PERCENT
+    const maxSpread = config.telegram.maxSpreadPercent;
+    const criteriaC = maxSpread > 0 && spreadPct !== null && spreadPct <= maxSpread;
+
+    if (!criteriaA && !criteriaB && !criteriaC) {
       const pctStr = pctVsLastAlert !== null ? `${pctVsLastAlert.toFixed(3)}%` : 'N/A';
       logger.info(`[TELEGRAM] alerta ignorado (${destNetwork}): melhoria abaixo do limite (vs último alerta: ${pctStr}, mín: ${minPct}%)`);
       return;
@@ -309,7 +342,7 @@ export async function evaluateAndSendOpportunityAlert(
 
     const message = buildOpportunityMessage(
       provider, stats, amount, pctVsAvg24h, new Date(now),
-      destinationAsset, destNetwork, sourceAsset, sourceNetwork,
+      destinationAsset, destNetwork, sourceAsset, sourceNetwork, marketUsdBrl,
     );
 
     const sent = await sendTelegramAlert(message);

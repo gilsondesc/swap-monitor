@@ -62,6 +62,7 @@ export const config = {
     cooldownMinutes: num('TELEGRAM_COOLDOWN_MINUTES', 120),
     minImprovementPercent: num('TELEGRAM_MIN_IMPROVEMENT_PERCENT', 0.5),
     historyHours: num('TELEGRAM_HISTORY_HOURS', 24),
+    maxSpreadPercent: num('TELEGRAM_MAX_SPREAD_PERCENT', 0),
   },
 
   // Redes e ativos monitorados

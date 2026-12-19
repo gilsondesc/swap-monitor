@@ -227,29 +227,37 @@
   text-transform: uppercase;
 }
 
-#calculator-section .calc-fees-box {
+#calculator-section .calc-fees-details {
   margin-top: 4px;
   padding-top: 8px;
   border-top: 1px dashed var(--border);
-  display: flex;
-  flex-direction: column;
-  gap: 8px;
 }
 
-#calculator-section .calc-fees-header {
+#calculator-section .calc-fees-summary {
   display: flex;
   align-items: center;
   justify-content: space-between;
   gap: 8px;
   flex-wrap: wrap;
-}
-
-#calculator-section .calc-fees-title {
+  cursor: pointer;
+  list-style: none;
   font-size: 10.5px;
   font-weight: 700;
   text-transform: uppercase;
   letter-spacing: 0.5px;
   color: var(--text-muted);
+  user-select: none;
+}
+
+#calculator-section .calc-fees-summary::-webkit-details-marker {
+  display: none;
+}
+
+#calculator-section .calc-fees-box {
+  margin-top: 8px;
+  display: flex;
+  flex-direction: column;
+  gap: 8px;
 }
 
 #calculator-section .calc-badge-coupon {

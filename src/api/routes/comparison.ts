@@ -1,17 +1,33 @@
 // src/api/routes/comparison.ts
 import { Router } from 'express';
+import { config } from '../../config/config';
 import { getAllActiveRoutesStats, getAllProvidersStats } from '../../services/statistics.service';
 import { compareBestRoute, compareBestProvider } from '../../services/comparison.service';
 import { calculateScore } from '../../services/scoring.service';
+import {
+  getMarketUsdBrl,
+  calcEffectiveBrlPerUsd,
+  calcSpreadVsMarketPct,
+} from '../../services/fx.service';
 
 const router = Router();
 
-router.get('/', (_req, res) => {
+router.get('/', async (_req, res) => {
   const routes = getAllActiveRoutesStats();
   const routeComparison = compareBestRoute(routes);
+  const fx = await getMarketUsdBrl();
+  const usdBrl = fx?.usdBrl ?? null;
 
   const enrichedRoutes = routes.map((r) => {
-    if (r.latest_quoted_amount === null) return { ...r, score: null };
+    const netAmount = r.net_quoted_amount ?? r.latest_quoted_amount;
+    const effectiveBrl = netAmount !== null ? calcEffectiveBrlPerUsd(config.monitorAmount, netAmount) : null;
+    const spreadPct = effectiveBrl !== null && usdBrl !== null
+      ? calcSpreadVsMarketPct(effectiveBrl, usdBrl)
+      : null;
+
+    if (r.latest_quoted_amount === null) {
+      return { ...r, score: null, effective_brl_per_usdg: null, spread_vs_usd_pct: null };
+    }
     const scoreResult = calculateScore(
       r.latest_quoted_amount,
       r.average_1h,
@@ -19,7 +35,12 @@ router.get('/', (_req, res) => {
       r.average_24h,
       r.best_24h,
     );
-    return { ...r, score: scoreResult };
+    return {
+      ...r,
+      score: scoreResult,
+      effective_brl_per_usdg: effectiveBrl,
+      spread_vs_usd_pct: spreadPct,
+    };
   });
 
   // Mantido para compatibilidade com qualquer cliente legado
@@ -43,6 +64,7 @@ router.get('/', (_req, res) => {
     routeComparison,
     routes: enrichedRoutes,
     providers: enrichedProviders,
+    market_fx: fx,
     timestamp: new Date().toISOString(),
   });
 });

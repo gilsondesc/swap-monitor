@@ -146,6 +146,9 @@ function renderCard(data, isBest) {
   const netFeeLine = item.network_fee != null
     ? `<div class="amount-rate monospace" style="color:var(--text-muted)">Taxa rede SideShift: ~$${fmt(item.network_fee, 4)}</div>`
     : '';
+  const brlLine = item.effective_brl_per_usdg != null
+    ? `<div class="amount-rate monospace" style="color:var(--text-primary);margin-top:2px">R$ ${fmt(item.effective_brl_per_usdg, 4)} / ${destination_asset || targetCurrency}${item.spread_vs_usd_pct != null ? ` (Spread ${item.spread_vs_usd_pct >= 0 ? '+' : ''}${Number(item.spread_vs_usd_pct).toFixed(2)}%)` : ''}</div>`
+    : '';
 
   const mainContent = isSuspended
     ? `<div class="suspended-message">
@@ -163,6 +166,7 @@ function renderCard(data, isBest) {
         </div>
         <div class="amount-rate monospace">Rate: ${fmtRate(effective_rate || (latest_quoted_amount / 1000))}</div>
         ${netLine}
+        ${brlLine}
         ${netFeeLine}
         ${minMaxLine}
       </div>

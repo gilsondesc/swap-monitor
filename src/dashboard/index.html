@@ -240,43 +240,45 @@
               </div>
             </div>
 
-            <!-- Taxas de Conversão, Transferência & Cupom Puro Swap -->
-            <div class="calc-fees-box" id="calc-fees-box">
-              <div class="calc-fees-header">
-                <span class="calc-fees-title">Taxas &amp; Cupom (OKX)</span>
+            <!-- Taxas de Conversão, Transferência & Cupom Puro Swap (recolhido por padrão) -->
+            <details class="calc-fees-details">
+              <summary class="calc-fees-summary">
+                <span>Ajustar taxas padrão (opcional)</span>
                 <span class="calc-badge-coupon">CUPOM PURO -20% TRANSF.</span>
+              </summary>
+              <div class="calc-fees-box" id="calc-fees-box">
+                <div class="calc-fees-grid">
+                  <div class="calc-form-group calc-field-col">
+                    <label class="calc-group-label" for="calc-puro-conv-fee">Puro · Conversão (%)</label>
+                    <div class="calc-input-wrap">
+                      <input class="calc-input" id="calc-puro-conv-fee" type="text" inputmode="decimal" value="0,5" />
+                      <span class="calc-unit">%</span>
+                    </div>
+                  </div>
+                  <div class="calc-form-group calc-field-col">
+                    <label class="calc-group-label" for="calc-puro-transfer-fee">Puro · Transf. X Layer (c/ -20%)</label>
+                    <div class="calc-input-wrap">
+                      <input class="calc-input" id="calc-puro-transfer-fee" type="text" inputmode="decimal" value="0" />
+                      <span class="calc-unit">USDG</span>
+                    </div>
+                  </div>
+                  <div class="calc-form-group calc-field-col">
+                    <label class="calc-group-label" for="calc-solana-transfer-fee">SideShift · Solana → OKX</label>
+                    <div class="calc-input-wrap">
+                      <input class="calc-input" id="calc-solana-transfer-fee" type="text" inputmode="decimal" value="0,001" />
+                      <span class="calc-unit">USDG</span>
+                    </div>
+                  </div>
+                  <div class="calc-form-group calc-field-col">
+                    <label class="calc-group-label" for="calc-solana-conv-fee">SideShift · Conversão Solana (%)</label>
+                    <div class="calc-input-wrap">
+                      <input class="calc-input" id="calc-solana-conv-fee" type="text" inputmode="decimal" value="0" />
+                      <span class="calc-unit">%</span>
+                    </div>
+                  </div>
+                </div>
               </div>
-              <div class="calc-fees-grid">
-                <div class="calc-form-group calc-field-col">
-                  <label class="calc-group-label" for="calc-puro-conv-fee">Puro · Conversão (%)</label>
-                  <div class="calc-input-wrap">
-                    <input class="calc-input" id="calc-puro-conv-fee" type="text" inputmode="decimal" value="0,5" />
-                    <span class="calc-unit">%</span>
-                  </div>
-                </div>
-                <div class="calc-form-group calc-field-col">
-                  <label class="calc-group-label" for="calc-puro-transfer-fee">Puro · Transf. X Layer (c/ -20%)</label>
-                  <div class="calc-input-wrap">
-                    <input class="calc-input" id="calc-puro-transfer-fee" type="text" inputmode="decimal" value="0" />
-                    <span class="calc-unit">USDG</span>
-                  </div>
-                </div>
-                <div class="calc-form-group calc-field-col">
-                  <label class="calc-group-label" for="calc-solana-transfer-fee">SideShift · Solana → OKX</label>
-                  <div class="calc-input-wrap">
-                    <input class="calc-input" id="calc-solana-transfer-fee" type="text" inputmode="decimal" value="0,001" />
-                    <span class="calc-unit">USDG</span>
-                  </div>
-                </div>
-                <div class="calc-form-group calc-field-col">
-                  <label class="calc-group-label" for="calc-solana-conv-fee">SideShift · Conversão Solana (%)</label>
-                  <div class="calc-input-wrap">
-                    <input class="calc-input" id="calc-solana-conv-fee" type="text" inputmode="decimal" value="0" />
-                    <span class="calc-unit">%</span>
-                  </div>
-                </div>
-              </div>
-            </div>
+            </details>
           </div>
 
           <div class="calc-actions">
