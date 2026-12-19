@@ -138,6 +138,15 @@ function renderCard(data, isBest) {
        </div>`
     : '';
 
+  const netQuoted = item.net_quoted_amount;
+  const hasExtraFees = netQuoted != null && latest_quoted_amount != null && netQuoted !== latest_quoted_amount;
+  const netLine = hasExtraFees
+    ? `<div class="amount-rate monospace" style="color:var(--green);margin-top:2px">Líquido até OKX: ${fmt(netQuoted, 4)} ${destination_asset || targetCurrency}</div>`
+    : '';
+  const netFeeLine = item.network_fee != null
+    ? `<div class="amount-rate monospace" style="color:var(--text-muted)">Taxa rede SideShift: ~$${fmt(item.network_fee, 4)}</div>`
+    : '';
+
   const mainContent = isSuspended
     ? `<div class="suspended-message">
         ⏸️ <strong>Swap suspensa temporariamente</strong><br>
@@ -153,6 +162,8 @@ function renderCard(data, isBest) {
           ${fmt(latest_quoted_amount, 4)}<span class="amount-currency">${destination_asset || targetCurrency}</span>
         </div>
         <div class="amount-rate monospace">Rate: ${fmtRate(effective_rate || (latest_quoted_amount / 1000))}</div>
+        ${netLine}
+        ${netFeeLine}
         ${minMaxLine}
       </div>
       <div class="card-divider"></div>

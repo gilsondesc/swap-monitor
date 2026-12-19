@@ -61,7 +61,17 @@ export function parsePairResponse(
 
   const data = raw as SideShiftPairResponse;
   const rate = safeNum(data.rate);
-  const quotedAmount = rate !== null ? parseFloat((rate * sourceAmount).toFixed(8)) : null;
+  const explicitSettle = safeNum(data.settleAmount as string | undefined);
+  const networkFee = safeNum(
+    (data.networkFeeUsd as string | undefined) ??
+    (data.settleCoinNetworkFee as string | undefined) ??
+    null,
+  );
+  const quotedAmount = explicitSettle !== null
+    ? explicitSettle
+    : rate !== null
+      ? parseFloat((rate * sourceAmount).toFixed(8))
+      : null;
 
   return {
     provider: 'sideshift',
@@ -76,7 +86,7 @@ export function parsePairResponse(
     effectiveRate: rate,
     minimumAmount: safeNum(data.min),
     maximumAmount: safeNum(data.max),
-    networkFee: null, // não retornado no par simples
+    networkFee,
     serviceFee: null,
     quoteType: 'variable',
     quoteId: null,

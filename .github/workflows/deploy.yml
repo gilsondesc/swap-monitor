@@ -1,0 +1,171 @@
+name: CI/CD Production Deploy (Swap Monitor)
+
+on:
+  push:
+    branches:
+      - main
+  workflow_dispatch:
+
+jobs:
+  verify:
+    name: Verify Code Integrity (CI)
+    runs-on: ubuntu-latest
+    steps:
+      - name: Checkout repository
+        uses: actions/checkout@v4
+
+      - name: Setup Node.js
+        uses: actions/setup-node@v4
+        with:
+          node-version-file: '.nvmrc'
+          cache: 'npm'
+
+      - name: Install dependencies
+        run: npm ci
+
+      - name: Check critical files existence
+        run: |
+          echo "Verificando arquivos críticos do Swap Monitor..."
+          CRITICAL_FILES=(
+            "src/index.ts"
+            "src/api/server.ts"
+            "src/api/routes/health.ts"
+            "ecosystem.config.js"
+            "scripts/copy-assets.js"
+            "tsconfig.json"
+          )
+          for file in "${CRITICAL_FILES[@]}"; do
+            if [ ! -f "$file" ]; then
+              echo "❌ ERRO: Arquivo crítico ausente: $file"
+              exit 1
+            fi
+            echo "✔ $file presente."
+          done
+
+      - name: TypeScript Type Check (lint)
+        run: npm run lint
+
+      - name: Run Unit & Integration Tests
+        run: npm test
+
+      - name: Production Build Check
+        run: npm run build
+
+  deploy:
+    name: Production Deploy via SSH (CD)
+    needs: verify
+    runs-on: ubuntu-latest
+    steps:
+      - name: Deploy Swap Monitor to VPS
+        uses: appleboy/ssh-action@v1.0.3
+        with:
+          host: ${{ secrets.VPS_HOST }}
+          port: ${{ secrets.VPS_PORT }}
+          username: ${{ secrets.VPS_USER }}
+          key: ${{ secrets.VPS_SSH_KEY }}
+          script: |
+            export SHELL=/bin/bash
+            set -euo pipefail
+
+            TARGET_DIR="${{ secrets.VPS_APP_DIR }}"
+            if [ -z "$TARGET_DIR" ]; then
+              TARGET_DIR="/root/swap-monitor"
+            fi
+
+            # Proteção de isolamento: nunca atuar fora do diretório do Swap Monitor
+            if [ "$TARGET_DIR" != "/root/swap-monitor" ]; then
+              echo "❌ ERRO DE SEGURANÇA: VPS_APP_DIR ($TARGET_DIR) não corresponde a /root/swap-monitor."
+              exit 1
+            fi
+
+            cd "$TARGET_DIR"
+
+            # Carregar NVM e ativar Node 22 (conforme .nvmrc) sem alterar o Node global da VPS
+            export NVM_DIR="$HOME/.nvm"
+            if [ -s "$NVM_DIR/nvm.sh" ]; then
+              # shellcheck disable=SC1091
+              . "$NVM_DIR/nvm.sh"
+              if [ -f .nvmrc ]; then
+                nvm use || nvm use 22
+              else
+                nvm use 22
+              fi
+            fi
+
+            echo "🚀 Iniciando deploy automático do Swap Monitor em $TARGET_DIR..."
+            echo "Node ativo: $(node -v) | npm: $(npm -v)"
+
+            # Salvar commit atual para rollback automático em caso de falha
+            BACKUP_COMMIT=$(git rev-parse HEAD)
+
+            rollback() {
+              echo "❌ ERRO NO DEPLOY! Executando rollback para o commit $BACKUP_COMMIT..."
+              git reset --hard "$BACKUP_COMMIT"
+              npm ci
+              npm run build
+              if pm2 describe swap-monitor >/dev/null 2>&1; then
+                pm2 reload swap-monitor --update-env
+              else
+                pm2 start ecosystem.config.js
+              fi
+              echo "✅ Rollback concluído. Swap Monitor restaurado para versão anterior!"
+              exit 1
+            }
+
+            trap 'rollback' ERR
+
+            # 1. Atualizar código da branch de forma limpa (funciona mesmo em detached HEAD)
+            echo "--- 1. ATUALIZANDO CÓDIGO DA BRANCH ${{ github.ref_name }} ---"
+            git fetch origin "${{ github.ref_name }}"
+            git reset --hard "origin/${{ github.ref_name }}"
+
+            # 2. Instalar dependências (incluindo devDependencies para build TypeScript)
+            echo "--- 2. INSTALANDO DEPENDÊNCIAS (npm ci) ---"
+            npm ci
+
+            # 3. Compilar aplicação TypeScript e copiar assets
+            echo "--- 3. EXECUTANDO BUILD DE PRODUÇÃO ---"
+            npm run build
+
+            # 4. Recarregar EXCLUSIVAMENTE o processo swap-monitor no PM2
+            echo "--- 4. RECARREGANDO PM2 (APENAS swap-monitor) ---"
+            if pm2 describe swap-monitor >/dev/null 2>&1; then
+              pm2 reload swap-monitor --update-env
+            else
+              pm2 start ecosystem.config.js
+            fi
+
+            # 5. Validar Health Check local com retentativas
+            echo "--- 5. VALIDANDO HEALTH CHECK ---"
+            PORT_VAL="3100"
+            if [ -f .env ]; then
+              ENV_PORT=$(grep -E '^PORT=' .env | cut -d '=' -f2 | tr -d ' \r' || true)
+              if [ -n "$ENV_PORT" ]; then
+                PORT_VAL="$ENV_PORT"
+              fi
+            fi
+
+            HEALTH_URL="http://127.0.0.1:${PORT_VAL}/health"
+            HEALTH_OK=0
+            for i in 1 2 3 4 5; do
+              sleep 2
+              HEALTH_RESP=$(curl -s -f "$HEALTH_URL" || echo "failed")
+              if echo "$HEALTH_RESP" | grep -q '"status":"ok"'; then
+                echo "✔ Health check OK em $HEALTH_URL (tentativa $i): $HEALTH_RESP"
+                HEALTH_OK=1
+                break
+              fi
+              echo "⏳ Aguardando aplicação subir (tentativa $i/5)..."
+            done
+
+            if [ "$HEALTH_OK" -ne 1 ]; then
+              echo "❌ Health check falhou em $HEALTH_URL!"
+              exit 1
+            fi
+
+            # 6. Status Final
+            echo "--- 6. STATUS DO PROCESSO swap-monitor ---"
+            pm2 status swap-monitor
+
+            trap - ERR
+            echo "🎉 DEPLOY DO SWAP MONITOR CONCLUÍDO COM SUCESSO!"

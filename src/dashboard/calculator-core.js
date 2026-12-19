@@ -473,6 +473,48 @@
     return { valid: errors.length === 0, errors: errors };
   }
 
+  /**
+   * Aplica taxas de conversão (%) e transferência (fixa), com cupom de desconto
+   * (%) sobre a taxa de transferência.
+   */
+  function applyRouteFees(input) {
+    var src = input && typeof input === 'object' ? input : {};
+    var gross = parseAmount(src.grossAmount);
+    if (!isPositive(gross)) return null;
+
+    var convPct = parseAmount(src.conversionFeePct);
+    if (convPct === null || convPct < 0) convPct = 0;
+
+    var transferOrig = parseAmount(src.transferFeeFixed);
+    if (transferOrig === null || transferOrig < 0) transferOrig = 0;
+
+    var discountPct = parseAmount(src.transferDiscountPct);
+    if (discountPct === null || discountPct < 0) discountPct = 0;
+    if (discountPct > 100) discountPct = 100;
+
+    var conversionFee = gross * (convPct / 100);
+    var transferDiscount = transferOrig * (discountPct / 100);
+    var transferFeeFinal = transferOrig - transferDiscount;
+    var totalFees = conversionFee + transferFeeFinal;
+    var netAmount = Math.max(0, gross - totalFees);
+
+    var sent = parseAmount(src.sentAmount);
+    var effectiveNetRate = isPositive(sent) ? netAmount / sent : null;
+
+    return {
+      grossAmount: gross,
+      conversionFeePct: convPct,
+      conversionFee: conversionFee,
+      transferFeeOriginal: transferOrig,
+      transferDiscountPct: discountPct,
+      transferDiscountAmount: transferDiscount,
+      transferFeeFinal: transferFeeFinal,
+      totalFees: totalFees,
+      netAmount: netAmount,
+      effectiveNetRate: effectiveNetRate,
+    };
+  }
+
   return Object.freeze({
     DEFAULT_NORMALIZE_TO: DEFAULT_NORMALIZE_TO,
     DEFAULT_TIE_EPSILON: DEFAULT_TIE_EPSILON,
@@ -481,6 +523,7 @@
     normalizeQuote: normalizeQuote,
     calculateReceivedForAmount: calculateReceivedForAmount,
     calculateDifference: calculateDifference,
+    applyRouteFees: applyRouteFees,
     rankQuotes: rankQuotes,
     validateManualQuote: validateManualQuote,
     buildRouteKey: buildRouteKey,

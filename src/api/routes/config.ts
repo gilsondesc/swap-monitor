@@ -15,6 +15,7 @@ router.get('/', (_req, res) => {
       sideshift: { enabled: config.sideshift.enabled },
       deflow: { enabled: config.deflow.enabled },
     },
+    fees: config.fees,
     alerts: {
       telegram: { enabled: config.telegram.enabled },
     },

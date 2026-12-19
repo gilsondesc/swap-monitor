@@ -140,6 +140,11 @@
         mode: 'cached',
         badgeLabel: 'MONITOR',
         monitorProviderId: 'sideshift',
+        defaultFeesByNetwork: {
+          solana:    { conversionFeePct: 0, transferFeeUsdg: 0.001 },
+          ethereum:  { conversionFeePct: 0, transferFeeUsdg: 0 },
+          robinhood: { conversionFeePct: 0, transferFeeUsdg: 0 },
+        },
         routes: {
           'DEPIX:liquid>USDG': ['solana', 'ethereum', 'robinhood'],
         },
@@ -151,6 +156,11 @@
         label: 'Puro Swap',
         mode: 'manual',
         badgeLabel: 'MANUAL',
+        transferDiscountPct: 20, // Cupom fixo: 20% de desconto na taxa de transferência
+        defaultFees: {
+          conversionFeePct: 0.5, // Taxa padrão PuroSwap (0,5%)
+          transferFeeUsdg: 0,
+        },
         routes: {
           'DEPIX:liquid>USDG': ['xlayer'],
         },

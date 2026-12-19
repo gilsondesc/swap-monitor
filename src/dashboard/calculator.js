@@ -339,10 +339,37 @@
   // Montagem e Ranking de Cotações (Puro Swap + SideShift)
   // ----------------------------------------------------------------
 
-  function buildQuotesForRanking(manualQuote, quotesMap) {
+  function readFeeSettings() {
+    var puroCfg = catalog && catalog.providers && catalog.providers.puroswap ? catalog.providers.puroswap : {};
+    var ssCfg = catalog && catalog.providers && catalog.providers.sideshift ? catalog.providers.sideshift : {};
+    var solDef = (ssCfg.defaultFeesByNetwork && ssCfg.defaultFeesByNetwork.solana) || { conversionFeePct: 0, transferFeeUsdg: 0.001 };
+    var puroDef = puroCfg.defaultFees || { conversionFeePct: 0.5, transferFeeUsdg: 0 };
+
+    function numVal(inputEl, fallback) {
+      if (!inputEl || !core || !core.parseAmount) return fallback;
+      var parsed = core.parseAmount(inputEl.value);
+      return parsed !== null && parsed >= 0 ? parsed : fallback;
+    }
+
+    return {
+      puroswap: {
+        conversionFeePct: numVal(el.puroConvFee, puroDef.conversionFeePct),
+        transferFeeUsdg: numVal(el.puroTransferFee, puroDef.transferFeeUsdg),
+        transferDiscountPct: typeof puroCfg.transferDiscountPct === 'number' ? puroCfg.transferDiscountPct : 20,
+      },
+      solana: {
+        transferFeeUsdg: numVal(el.solanaTransferFee, solDef.transferFeeUsdg),
+        conversionFeePct: numVal(el.solanaConvFee, solDef.conversionFeePct),
+      },
+    };
+  }
+
+  function buildQuotesForRanking(manualQuote, quotesMap, feeSettings) {
     var list = [];
+    var fees = feeSettings || readFeeSettings();
 
     if (manualQuote && manualQuote.valid) {
+      var netRate = manualQuote.effectiveNetRate || manualQuote.effectiveRate;
       list.push({
         id: 'puroswap:xlayer',
         providerId: 'puroswap',
@@ -352,17 +379,32 @@
         mode: 'manual',
         badgeLabel: 'MANUAL',
         sentAmount: manualQuote.sentAmount,
-        receivedAmount: manualQuote.receivedAmount,
-        effectiveRate: manualQuote.effectiveRate,
+        receivedAmount: manualQuote.netAmount != null ? manualQuote.netAmount : manualQuote.receivedAmount,
+        effectiveRate: netRate,
         observedAtText: 'Manual',
       });
     }
 
     if (quotesMap) {
       var targetNetworks = getSideShiftNetworks();
+      var refSent = (manualQuote && manualQuote.valid && manualQuote.sentAmount) ? manualQuote.sentAmount : 1000;
       targetNetworks.forEach(function (net) {
         var q = quotesMap[net];
         if (q && q.status === 'online' && q.effectiveRate > 0) {
+          var rateToUse = q.effectiveRate;
+          if (net === 'solana' && core && core.applyRouteFees) {
+            var gross = q.effectiveRate * refSent;
+            var solApplied = core.applyRouteFees({
+              grossAmount: gross,
+              conversionFeePct: fees.solana.conversionFeePct,
+              transferFeeFixed: fees.solana.transferFeeUsdg,
+              transferDiscountPct: 0,
+              sentAmount: refSent,
+            });
+            if (solApplied && solApplied.effectiveNetRate > 0) {
+              rateToUse = solApplied.effectiveNetRate;
+            }
+          }
           list.push({
             id: 'sideshift:' + net,
             providerId: 'sideshift',
@@ -371,7 +413,7 @@
             networkLabel: networkLabel(net),
             mode: 'cached',
             badgeLabel: 'MONITOR',
-            effectiveRate: q.effectiveRate,
+            effectiveRate: rateToUse,
             observedAtText: formatTime(q.observedAt),
           });
         }
@@ -728,8 +770,20 @@
 
     var sel = currentSelection();
     var normalizeTo = catalog.defaults.normalizeTo || core.DEFAULT_NORMALIZE_TO;
-    var effectiveRate = core.calculateEffectiveRate(validation.sentAmount, validation.receivedAmount);
-    var normalized = core.normalizeQuote(validation.sentAmount, validation.receivedAmount, normalizeTo);
+    var feeSettings = readFeeSettings();
+    var feeResult = core.applyRouteFees
+      ? core.applyRouteFees({
+          grossAmount: validation.receivedAmount,
+          conversionFeePct: sel.provider === 'puroswap' ? feeSettings.puroswap.conversionFeePct : 0,
+          transferFeeFixed: sel.provider === 'puroswap' ? feeSettings.puroswap.transferFeeUsdg : 0,
+          transferDiscountPct: sel.provider === 'puroswap' ? feeSettings.puroswap.transferDiscountPct : 0,
+          sentAmount: validation.sentAmount,
+        })
+      : null;
+
+    var finalReceived = feeResult ? feeResult.netAmount : validation.receivedAmount;
+    var effectiveRate = core.calculateEffectiveRate(validation.sentAmount, finalReceived);
+    var normalized = core.normalizeQuote(validation.sentAmount, finalReceived, normalizeTo);
 
     if (effectiveRate === null || normalized === null) {
       hideResult();
@@ -740,19 +794,24 @@
       valid: true,
       sentAmount: validation.sentAmount,
       receivedAmount: validation.receivedAmount,
+      netAmount: finalReceived,
       effectiveRate: effectiveRate,
+      effectiveNetRate: effectiveRate,
+      feeResult: feeResult,
     };
 
     renderResult(sel, state.route.provider, {
       sentAmount: validation.sentAmount,
-      receivedAmount: validation.receivedAmount,
+      grossReceived: validation.receivedAmount,
+      receivedAmount: finalReceived,
       effectiveRate: effectiveRate,
       normalizeTo: normalizeTo,
       normalized: normalized,
+      feeResult: feeResult,
     });
 
-    // Comparação & Ranking entre Puro Swap e SideShift
-    var quotesToRank = buildQuotesForRanking(lastManualCalculation, sideShiftQuotes);
+    // Comparação & Ranking entre Puro Swap e SideShift (líquido após taxas)
+    var quotesToRank = buildQuotesForRanking(lastManualCalculation, sideShiftQuotes, feeSettings);
     var rankResult = core.rankQuotes(quotesToRank, {
       amount: validation.sentAmount,
       normalizeTo: normalizeTo,
@@ -780,6 +839,21 @@
     el.realValue.textContent =
       formatNumber(r.sentAmount, 0, DISPLAY.inputMaxDecimals) + ' ' + sendSym + ' → ' +
       formatAmount(r.receivedAmount) + ' ' + recvSym;
+
+    if (el.feesSummary) {
+      if (r.feeResult && r.feeResult.totalFees > 0) {
+        var parts = ['Bruto: ' + formatAmount(r.grossReceived) + ' ' + recvSym];
+        if (r.feeResult.conversionFee > 0) {
+          parts.push('Conv. (' + formatNumber(r.feeResult.conversionFeePct, 0, 2) + '%): -' + formatAmount(r.feeResult.conversionFee));
+        }
+        if (r.feeResult.transferFeeFinal > 0) {
+          parts.push('Transf. (c/ -' + r.feeResult.transferDiscountPct + '%): -' + formatAmount(r.feeResult.transferFeeFinal));
+        }
+        el.feesSummary.textContent = parts.join(' · ');
+      } else {
+        el.feesSummary.textContent = 'Valores reais da transação (sem taxas extras)';
+      }
+    }
 
     var normalizeLabel = formatNumber(r.normalizeTo, 0, DISPLAY.amountDecimals);
     el.normalizedValue.textContent =
@@ -835,6 +909,11 @@
       receivedUnit: $('calc-received-unit'),
       sentMsg: $('calc-sent-msg'),
       receivedMsg: $('calc-received-msg'),
+      puroConvFee: $('calc-puro-conv-fee'),
+      puroTransferFee: $('calc-puro-transfer-fee'),
+      solanaTransferFee: $('calc-solana-transfer-fee'),
+      solanaConvFee: $('calc-solana-conv-fee'),
+      feesSummary: $('calc-fees-summary'),
       routeMsg: $('calc-route-msg'),
       modeNote: $('calc-mode-note'),
       manualDesc: $('calc-manual-desc'),
@@ -898,6 +977,9 @@
       el.provider.addEventListener('change', onSelectionChange);
       el.sentInput.addEventListener('input', onAmountInput);
       el.receivedInput.addEventListener('input', onAmountInput);
+      [el.puroConvFee, el.puroTransferFee, el.solanaTransferFee, el.solanaConvFee].forEach(function (inp) {
+        if (inp) inp.addEventListener('input', onAmountInput);
+      });
       el.form.addEventListener('submit', onSubmit);
       el.clear.addEventListener('click', onClear);
 
@@ -907,8 +989,26 @@
 
       onSelectionChange();
 
-      // Carrega cotações reais da SideShift uma única vez na inicialização
+      // Carrega cotações reais da SideShift e taxas configuradas na inicialização
       refreshQuotes();
+      if (typeof fetch === 'function') {
+        fetch('/api/config')
+          .then(function (r) { return r.ok ? r.json() : null; })
+          .then(function (cfg) {
+            if (!cfg || !cfg.fees) return;
+            var p = cfg.fees.puroswap;
+            var s = cfg.fees.routes && cfg.fees.routes.solana;
+            if (p) {
+              if (el.puroConvFee && p.conversionFeePct != null) el.puroConvFee.value = String(p.conversionFeePct).replace('.', ',');
+              if (el.puroTransferFee && p.transferFeeUsdg != null) el.puroTransferFee.value = String(p.transferFeeUsdg).replace('.', ',');
+            }
+            if (s) {
+              if (el.solanaTransferFee && s.transferFeeUsdg != null) el.solanaTransferFee.value = String(s.transferFeeUsdg).replace('.', ',');
+              if (el.solanaConvFee && s.conversionFeePct != null) el.solanaConvFee.value = String(s.conversionFeePct).replace('.', ',');
+            }
+          })
+          .catch(function () { /* fallback silencioso para defaults do catálogo */ });
+      }
     } catch (err) {
       console.error('[CALCULADORA] erro ao inicializar:', err);
       showUnavailable();

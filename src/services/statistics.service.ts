@@ -29,6 +29,10 @@ export interface RouteStats extends ProviderStats {
   effective_rate: number | null;
   minimum_amount: number | null;
   maximum_amount: number | null;
+  network_fee?: number | null;
+  extra_transfer_fee_usdg?: number;
+  conversion_fee_pct?: number;
+  net_quoted_amount?: number | null;
   status: 'online' | 'error' | 'pending';
 }
 
@@ -73,6 +77,16 @@ export function getRouteStats(
   const effectiveRate = latestQuote?.effective_rate ?? (latest !== null && latestQuote?.source_amount ? latest / latestQuote.source_amount : null);
   const minAmount = latestQuote?.minimum_amount ?? null;
   const maxAmount = latestQuote?.maximum_amount ?? null;
+  const networkFee = latestQuote?.network_fee ?? null;
+
+  const routeFees = config.fees?.routes?.[network.toLowerCase()] ?? {
+    transferFeeUsdg: 0,
+    conversionFeePct: 0,
+  };
+  const convFee = latest !== null ? latest * (routeFees.conversionFeePct / 100) : 0;
+  const netQuoted = latest !== null
+    ? Math.max(0, parseFloat((latest - convFee - routeFees.transferFeeUsdg).toFixed(8)))
+    : null;
 
   const avg24 = average(h24);
   const best24 = best(h24);
@@ -104,6 +118,10 @@ export function getRouteStats(
     effective_rate: effectiveRate,
     minimum_amount: minAmount,
     maximum_amount: maxAmount,
+    network_fee: networkFee,
+    extra_transfer_fee_usdg: routeFees.transferFeeUsdg,
+    conversion_fee_pct: routeFees.conversionFeePct,
+    net_quoted_amount: netQuoted,
     status: latest !== null ? 'online' : h24Quotes.length > 0 ? 'error' : 'pending',
   };
 }

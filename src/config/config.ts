@@ -86,6 +86,30 @@ export const config = {
     },
   },
 
+  // Taxas de conversão e transferência (Puro Swap + rotas SideShift → OKX)
+  fees: {
+    puroswap: {
+      network: 'xlayer',
+      transferDiscountPct: 20, // Cupom fixo de 20% de desconto nas taxas de transferência
+      conversionFeePct: num('PUROSWAP_CONVERSION_FEE_PCT', 0.5),
+      transferFeeUsdg: num('PUROSWAP_TRANSFER_FEE_USDG', 0),
+    },
+    routes: {
+      solana: {
+        transferFeeUsdg: num('SOLANA_TRANSFER_FEE_USDG', 0.001),
+        conversionFeePct: num('SOLANA_CONVERSION_FEE_PCT', 0),
+      },
+      ethereum: {
+        transferFeeUsdg: num('ETHEREUM_TRANSFER_FEE_USDG', 0),
+        conversionFeePct: num('ETHEREUM_CONVERSION_FEE_PCT', 0),
+      },
+      robinhood: {
+        transferFeeUsdg: num('ROBINHOOD_TRANSFER_FEE_USDG', 0),
+        conversionFeePct: num('ROBINHOOD_CONVERSION_FEE_PCT', 0),
+      },
+    } as Record<string, { transferFeeUsdg: number; conversionFeePct: number }>,
+  },
+
   // Timeouts e retries
   http: {
     timeoutMs: 15_000,

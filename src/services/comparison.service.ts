@@ -88,13 +88,17 @@ export function compareBestProvider(stats: ProviderStats[]): ComparisonResult {
   };
 }
 
+function effectiveRouteAmount(r: RouteStats): number {
+  return r.net_quoted_amount ?? r.latest_quoted_amount ?? 0;
+}
+
 /**
- * Ranqueia as rotas por quantidade de USDG recebida para o mesmo source_amount (1.000 DEPIX).
+ * Ranqueia as rotas por quantidade líquida de USDG recebida para o mesmo source_amount (1.000 DEPIX).
  * Exemplo de rotas: SideShift/Ethereum, SideShift/Solana, SideShift/Robinhood.
  */
 export function compareBestRoute(routes: RouteStats[]): RouteComparisonResult {
   const available = routes.filter(
-    (r) => r.latest_quoted_amount !== null && r.latest_quoted_amount > 0,
+    (r) => effectiveRouteAmount(r) > 0,
   );
 
   if (available.length === 0) {
@@ -115,19 +119,20 @@ export function compareBestRoute(routes: RouteStats[]): RouteComparisonResult {
     };
   }
 
-  // Ordena decrescente: maior quantidade recebida primeiro
+  // Ordena decrescente: maior quantidade líquida recebida primeiro
   const sorted = [...available].sort(
-    (a, b) => (b.latest_quoted_amount ?? 0) - (a.latest_quoted_amount ?? 0),
+    (a, b) => effectiveRouteAmount(b) - effectiveRouteAmount(a),
   );
 
   const first = sorted[0]!;
+  const firstAmt = effectiveRouteAmount(first);
 
   if (sorted.length === 1) {
     return {
       best_provider: first.provider,
       best_network: first.destination_network,
       best_label: first.route_label,
-      best_quoted_amount: first.latest_quoted_amount,
+      best_quoted_amount: firstAmt,
       second_provider: null,
       second_quoted_amount: null,
       provider_difference_abs: null,
@@ -141,9 +146,10 @@ export function compareBestRoute(routes: RouteStats[]): RouteComparisonResult {
   }
 
   const second = sorted[1]!;
-  const diffAbs = (first.latest_quoted_amount ?? 0) - (second.latest_quoted_amount ?? 0);
-  const diffPct = second.latest_quoted_amount && second.latest_quoted_amount > 0
-    ? parseFloat(((diffAbs / second.latest_quoted_amount) * 100).toFixed(4))
+  const secondAmt = effectiveRouteAmount(second);
+  const diffAbs = firstAmt - secondAmt;
+  const diffPct = secondAmt > 0
+    ? parseFloat(((diffAbs / secondAmt) * 100).toFixed(4))
     : null;
 
   const label = diffPct !== null
@@ -154,9 +160,9 @@ export function compareBestRoute(routes: RouteStats[]): RouteComparisonResult {
     best_provider: first.provider,
     best_network: first.destination_network,
     best_label: first.route_label,
-    best_quoted_amount: first.latest_quoted_amount,
+    best_quoted_amount: firstAmt,
     second_provider: second.provider,
-    second_quoted_amount: second.latest_quoted_amount,
+    second_quoted_amount: secondAmt,
     provider_difference_abs: parseFloat(diffAbs.toFixed(8)),
     provider_difference_pct: diffPct,
     provider_difference_label: label,

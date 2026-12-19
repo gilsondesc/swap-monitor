@@ -147,11 +147,17 @@ function buildOpportunityMessage(
     ? `\n🏆 Melhor cotação 24h:\n${stats.best_24h.toFixed(6)} ${destAsset}`
     : '';
 
+  const netQuoted = (stats as Partial<{ net_quoted_amount: number | null }>).net_quoted_amount;
+  const netLine = netQuoted != null && netQuoted !== quotedAmount
+    ? `\n💸 Líquido (após taxas até OKX):\n${netQuoted.toFixed(6)} ${destAsset}`
+    : '';
+
   return (
     `🔔 <b>OPORTUNIDADE DE SWAP</b>\n\n` +
     `${sourceAsset} (${sourceNetLabel}) → ${destAsset} (${networkLabel})\n\n` +
     `💰 Valor analisado:\n${amount.toLocaleString('pt-BR')} ${sourceAsset}\n` +
     `💵 Cotação atual:\n${quotedAmount.toFixed(6)} ${destAsset}` +
+    netLine +
     avgLine +
     improvLine +
     bestLine +

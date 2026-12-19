@@ -1,7 +1,7 @@
 // tests/comparison.test.ts
 import { describe, it, expect } from 'vitest';
-import { compareBestProvider } from '../src/services/comparison.service';
-import type { ProviderStats } from '../src/services/statistics.service';
+import { compareBestProvider, compareBestRoute } from '../src/services/comparison.service';
+import type { ProviderStats, RouteStats } from '../src/services/statistics.service';
 
 function makeStats(provider: string, amount: number | null): ProviderStats {
   return {
@@ -87,5 +87,32 @@ describe('comparison.service', () => {
     ]);
     // Sem quote válido (0 é filtrado)
     expect(result.best_provider).toBeNull();
+  });
+
+  it('compareBestRoute ranqueia pelo valor líquido (net_quoted_amount) quando há taxas extras', () => {
+    const makeRoute = (network: string, gross: number, net: number): RouteStats => ({
+      ...makeStats('sideshift', gross),
+      source_asset: 'DEPIX',
+      source_network: 'liquid',
+      destination_asset: 'USDG',
+      destination_network: network,
+      route_key: `sideshift:usdg:${network}`,
+      route_label: `SideShift (${network})`,
+      effective_rate: gross / 1000,
+      minimum_amount: 10,
+      maximum_amount: 10000,
+      net_quoted_amount: net,
+      status: 'online',
+    });
+
+    // Solana tem bruto maior (190.0), mas após taxa extra fica com líquido menor (188.5) que Ethereum (189.0)
+    const result = compareBestRoute([
+      makeRoute('solana', 190.0, 188.5),
+      makeRoute('ethereum', 189.0, 189.0),
+    ]);
+
+    expect(result.best_network).toBe('ethereum');
+    expect(result.best_quoted_amount).toBe(189.0);
+    expect(result.second_quoted_amount).toBe(188.5);
   });
 });

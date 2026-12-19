@@ -450,6 +450,39 @@ describe('calculator-catalog', () => {
 });
 
 // ------------------------------------------------------------------
+// applyRouteFees (taxas de conversão, transferência e cupom -20%)
+// ------------------------------------------------------------------
+describe('applyRouteFees', () => {
+  it('aplica taxa de conversão (%) e desconto fixo de 20% na taxa de transferência da Puro Swap', () => {
+    const res = core.applyRouteFees({
+      grossAmount: 200,
+      conversionFeePct: 0.5, // 0,5% = 1.0 USDG
+      transferFeeFixed: 1.0, // 1.0 USDG original
+      transferDiscountPct: 20, // -20% cupom => 0.8 USDG
+      sentAmount: 1000,
+    });
+    expect(res).not.toBeNull();
+    expect(res.conversionFee).toBeCloseTo(1.0, 8);
+    expect(res.transferDiscountAmount).toBeCloseTo(0.2, 8);
+    expect(res.transferFeeFinal).toBeCloseTo(0.8, 8);
+    expect(res.totalFees).toBeCloseTo(1.8, 8);
+    expect(res.netAmount).toBeCloseTo(198.2, 8);
+    expect(res.effectiveNetRate).toBeCloseTo(0.1982, 8);
+  });
+
+  it('retorna null para grossAmount inválido ou <= 0', () => {
+    expect(core.applyRouteFees({ grossAmount: 0 })).toBeNull();
+    expect(core.applyRouteFees({ grossAmount: -10 })).toBeNull();
+  });
+
+  it('catálogo define cupom de 20% para Puro Swap e taxa padrão Solana', () => {
+    expect(catalog.providers.puroswap.transferDiscountPct).toBe(20);
+    expect(catalog.providers.puroswap.defaultFees.conversionFeePct).toBe(0.5);
+    expect(catalog.providers.sideshift.defaultFeesByNetwork.solana.transferFeeUsdg).toBe(0.001);
+  });
+});
+
+// ------------------------------------------------------------------
 // Isolamento
 // ------------------------------------------------------------------
 describe('Isolamento do núcleo', () => {
