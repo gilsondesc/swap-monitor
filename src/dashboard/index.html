@@ -6,7 +6,7 @@
   <title>Swap Monitor</title>
   <meta name="description" content="Monitor de cotações DEPIX (Liquid) para USDG (Ethereum, Solana, Robinhood) via SideShift" />
   <link rel="icon" type="image/svg+xml" href="favicon.svg" />
-  <link rel="stylesheet" href="style.css?v=3" />
+  <link rel="stylesheet" href="style.css?v=4" />
   <!-- Calculadora (estilos isolados em #calculator-section) -->
   <link rel="stylesheet" href="calculator.css" />
   <!-- Chart.js via CDN -->
@@ -122,6 +122,60 @@
         </table>
       </div>
     </div>
+
+    <!-- Fluxo SideSwap (DEPIX -> L-BTC -> Peg-Out BTC -> OKX) -->
+    <section class="btc-flow-section mb-24" id="btc-flow-section" aria-labelledby="btc-flow-title">
+      <div class="btc-flow-header">
+        <div>
+          <h3 class="btc-flow-title" id="btc-flow-title">₿ Fluxo SideSwap → OKX (DEPIX → L-BTC → Peg-Out BTC)</h3>
+          <div class="btc-flow-subtitle" id="btc-flow-hint">Carregando dados da mempool e OKX...</div>
+        </div>
+        <button type="button" class="calc-btn calc-btn-secondary calc-btn-sm" id="btc-flow-refresh" title="Atualizar mempool e OKX">
+          🔄 Atualizar
+        </button>
+      </div>
+
+      <div class="btc-flow-metrics">
+        <div class="btc-flow-stat">
+          <span class="btc-flow-stat-label">Mempool (Peg-Out)</span>
+          <span class="btc-flow-stat-value" id="btc-mempool-fee">—</span>
+          <span class="btc-flow-stat-sub" id="btc-mempool-status">—</span>
+        </div>
+        <div class="btc-flow-stat">
+          <span class="btc-flow-stat-label">OKX BTC / USDT</span>
+          <span class="btc-flow-stat-value" id="btc-okx-usdt">—</span>
+          <span class="btc-flow-stat-sub">Referência spot</span>
+        </div>
+        <div class="btc-flow-stat">
+          <span class="btc-flow-stat-label">OKX BTC / BRL</span>
+          <span class="btc-flow-stat-value" id="btc-okx-brl">—</span>
+          <span class="btc-flow-stat-sub">Par local</span>
+        </div>
+        <div class="btc-flow-stat">
+          <span class="btc-flow-stat-label">Dólar Comercial</span>
+          <span class="btc-flow-stat-value" id="btc-fx-brl">—</span>
+          <span class="btc-flow-stat-sub" id="btc-fx-source">—</span>
+        </div>
+      </div>
+
+      <form class="btc-flow-eval" id="btc-flow-form" autocomplete="off">
+        <div class="btc-flow-inputs">
+          <label class="btc-flow-field">
+            <span>DEPIX enviados</span>
+            <input type="text" inputmode="decimal" id="btc-flow-depix" placeholder="1000" />
+          </label>
+          <label class="btc-flow-field">
+            <span>BTC líquido na OKX (após Peg-Out)</span>
+            <input type="text" inputmode="decimal" id="btc-flow-btc" placeholder="0,00350000" />
+          </label>
+          <button type="submit" class="calc-btn calc-btn-primary btc-flow-submit">Avaliar</button>
+        </div>
+        <div class="btc-flow-result" id="btc-flow-result" hidden>
+          <span class="btc-flow-verdict" id="btc-flow-verdict">—</span>
+          <span class="btc-flow-detail" id="btc-flow-detail">—</span>
+        </div>
+      </form>
+    </section>
 
     <!-- Calculadora de Transação / Comparador de Cotações (independente do monitor) -->
     <!-- Ativos, redes e provedores são preenchidos via calculator-catalog.js -->

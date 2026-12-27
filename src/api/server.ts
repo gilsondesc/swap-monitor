@@ -13,6 +13,7 @@ import comparisonRouter from './routes/comparison';
 import statsRouter from './routes/stats';
 import configRouter from './routes/config';
 import alertsRouter from './routes/alerts';
+import btcFlowRouter from './routes/btc-flow';
 
 /**
  * Localiza o diretório do dashboard de forma resiliente
@@ -68,6 +69,7 @@ export function createServer(): express.Express {
   app.use('/api/stats',      statsRouter);
   app.use('/api/config',     configRouter);
   app.use('/api/alerts',     alertsRouter);
+  app.use('/api/btc-flow',   btcFlowRouter);
 
   // Dashboard — arquivos estáticos
   const dashboardPath = resolveDashboardPath();

@@ -996,3 +996,126 @@ td.muted-cell { color: var(--text-faint); }
     font-size: 20px;
   }
 }
+
+/* ── Fluxo SideSwap -> OKX ─────────────────────────────── */
+.btc-flow-section {
+  background: var(--bg-card);
+  border: 1px solid var(--border);
+  border-radius: var(--radius);
+  padding: 16px;
+}
+
+.btc-flow-header {
+  display: flex;
+  align-items: flex-start;
+  justify-content: space-between;
+  gap: 12px;
+  margin-bottom: 12px;
+}
+
+.btc-flow-title {
+  font-size: 14px;
+  font-weight: 700;
+  color: var(--text-primary);
+}
+
+.btc-flow-subtitle {
+  font-size: 12px;
+  color: var(--text-muted);
+  margin-top: 2px;
+}
+
+.btc-flow-metrics {
+  display: grid;
+  grid-template-columns: repeat(auto-fit, minmax(170px, 1fr));
+  gap: 10px;
+  margin-bottom: 12px;
+}
+
+.btc-flow-stat {
+  background: rgba(255,255,255,0.03);
+  border: 1px solid var(--border);
+  border-radius: 10px;
+  padding: 10px 12px;
+  display: flex;
+  flex-direction: column;
+  gap: 2px;
+}
+
+[data-theme="light"] .btc-flow-stat {
+  background: rgba(0,0,0,0.02);
+}
+
+.btc-flow-stat-label {
+  font-size: 11px;
+  color: var(--text-muted);
+}
+
+.btc-flow-stat-value {
+  font-size: 16px;
+  font-weight: 700;
+  font-family: 'JetBrains Mono', monospace;
+  color: var(--text-primary);
+}
+
+.btc-flow-stat-sub {
+  font-size: 11px;
+  color: var(--text-faint);
+}
+
+.btc-flow-inputs {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: flex-end;
+  gap: 10px;
+}
+
+.btc-flow-field {
+  display: flex;
+  flex-direction: column;
+  gap: 4px;
+  flex: 1 1 200px;
+  font-size: 12px;
+  color: var(--text-muted);
+}
+
+.btc-flow-field input {
+  background: var(--bg-base);
+  border: 1px solid var(--border);
+  border-radius: 8px;
+  padding: 8px 10px;
+  color: var(--text-primary);
+  font-family: 'JetBrains Mono', monospace;
+  font-size: 13px;
+}
+
+.btc-flow-submit {
+  height: 36px;
+}
+
+.btc-flow-result {
+  margin-top: 10px;
+  padding: 10px 12px;
+  border-radius: 8px;
+  background: rgba(255,255,255,0.03);
+  border: 1px solid var(--border);
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  gap: 8px 14px;
+  font-size: 13px;
+}
+
+.btc-flow-verdict {
+  font-weight: 700;
+}
+
+.btc-flow-verdict.verdict-otimo { color: var(--green); }
+.btc-flow-verdict.verdict-normal { color: var(--yellow); }
+.btc-flow-verdict.verdict-caro { color: var(--red); }
+
+.btc-flow-detail {
+  color: var(--text-muted);
+  font-family: 'JetBrains Mono', monospace;
+  font-size: 12px;
+}

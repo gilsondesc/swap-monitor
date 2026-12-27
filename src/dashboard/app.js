@@ -518,6 +518,7 @@ async function refreshAll() {
     fetchComparison(),
     fetchHistoryTable(),
     fetchAndRenderChart(currentHours),
+    fetchBtcFlow(),
   ]);
   startCountdown();
 }
@@ -612,6 +613,117 @@ document.addEventListener('DOMContentLoaded', async () => {
   });
 
   await loadConfig();
+  initBtcFlowEvaluator();
   await refreshAll();
 });
+
+// ── Fluxo SideSwap -> Peg-Out BTC -> OKX ───────────────────
+
+let btcFlowSnapshot = null;
+
+function parsePtNumber(raw) {
+  if (!raw || typeof raw !== 'string') return NaN;
+  const cleaned = raw.trim().replace(/\s+/g, '');
+  if (!cleaned) return NaN;
+  if (cleaned.includes(',') && cleaned.includes('.')) {
+    return parseFloat(cleaned.replace(/\./g, '').replace(',', '.'));
+  }
+  return parseFloat(cleaned.replace(',', '.'));
+}
+
+async function fetchBtcFlow() {
+  try {
+    const res = await fetch(`${API}/api/btc-flow`);
+    if (!res.ok) return;
+    const data = await res.json();
+    btcFlowSnapshot = data;
+
+    const mempoolEl = document.getElementById('btc-mempool-fee');
+    const mempoolStatusEl = document.getElementById('btc-mempool-status');
+    const okxUsdtEl = document.getElementById('btc-okx-usdt');
+    const okxBrlEl = document.getElementById('btc-okx-brl');
+    const fxEl = document.getElementById('btc-fx-brl');
+    const fxSourceEl = document.getElementById('btc-fx-source');
+    const hintEl = document.getElementById('btc-flow-hint');
+
+    if (mempoolEl) {
+      mempoolEl.textContent = data.mempool ? `${data.mempool.fastestFee} sat/vB` : '—';
+    }
+    if (mempoolStatusEl) {
+      mempoolStatusEl.textContent = data.mempoolStatus
+        ? `${data.mempoolStatus.emoji} ${data.mempoolStatus.label}`
+        : 'Indisponível';
+    }
+    if (okxUsdtEl) {
+      okxUsdtEl.textContent = data.okx?.btcUsdt ? `US$ ${fmt(data.okx.btcUsdt, 2)}` : '—';
+    }
+    if (okxBrlEl) {
+      okxBrlEl.textContent = data.okx?.btcBrl ? `R$ ${fmt(data.okx.btcBrl, 0)}` : '—';
+    }
+    if (fxEl) {
+      fxEl.textContent = data.usdBrl ? `R$ ${fmt(data.usdBrl, 4)}` : '—';
+    }
+    if (fxSourceEl) {
+      fxSourceEl.textContent = data.fxSource || 'Mercado';
+    }
+    if (hintEl && data.bestWindowHint) {
+      hintEl.textContent = data.bestWindowHint;
+    }
+
+    evaluateBtcFlowInputs();
+  } catch (err) {
+    console.error('Erro ao carregar /api/btc-flow:', err);
+  }
+}
+
+async function evaluateBtcFlowInputs() {
+  const depixInput = document.getElementById('btc-flow-depix');
+  const btcInput = document.getElementById('btc-flow-btc');
+  const resultEl = document.getElementById('btc-flow-result');
+  const verdictEl = document.getElementById('btc-flow-verdict');
+  const detailEl = document.getElementById('btc-flow-detail');
+
+  if (!depixInput || !btcInput || !resultEl) return;
+
+  const sentDepix = parsePtNumber(depixInput.value);
+  const netBtc = parsePtNumber(btcInput.value);
+  if (!isFinite(sentDepix) || sentDepix <= 0 || !isFinite(netBtc) || netBtc <= 0) {
+    resultEl.hidden = true;
+    return;
+  }
+
+  try {
+    const res = await fetch(`${API}/api/btc-flow?sentDepix=${encodeURIComponent(sentDepix)}&netBtc=${encodeURIComponent(netBtc)}`);
+    if (!res.ok) return;
+    const data = await res.json();
+    const ev = data.evaluation;
+    if (!ev) {
+      resultEl.hidden = true;
+      return;
+    }
+    resultEl.hidden = false;
+    verdictEl.textContent = `${ev.verdictEmoji} ${ev.verdictLabel}`;
+    verdictEl.className = `btc-flow-verdict verdict-${ev.verdict}`;
+    detailEl.textContent =
+      `Equivalente: US$ ${fmt(ev.usdReceived, 2)} · Dólar efetivo: R$ ${fmt(ev.effectiveBrlPerUsd, 4)} · Spread: ${fmtPct(ev.spreadVsMarketPct)} vs. mercado`;
+  } catch (err) {
+    console.error('Erro ao avaliar fluxo SideSwap:', err);
+  }
+}
+
+function initBtcFlowEvaluator() {
+  const form = document.getElementById('btc-flow-form');
+  const refreshBtn = document.getElementById('btc-flow-refresh');
+  if (form) {
+    form.addEventListener('submit', (e) => {
+      e.preventDefault();
+      evaluateBtcFlowInputs();
+    });
+  }
+  if (refreshBtn) {
+    refreshBtn.addEventListener('click', () => {
+      fetchBtcFlow();
+    });
+  }
+}
 
