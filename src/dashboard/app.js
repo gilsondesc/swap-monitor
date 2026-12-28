@@ -138,16 +138,16 @@ function renderCard(data, isBest) {
        </div>`
     : '';
 
-  const netQuoted = item.net_quoted_amount;
+  const netQuoted = data.net_quoted_amount;
   const hasExtraFees = netQuoted != null && latest_quoted_amount != null && netQuoted !== latest_quoted_amount;
   const netLine = hasExtraFees
     ? `<div class="amount-rate monospace" style="color:var(--green);margin-top:2px">Líquido até OKX: ${fmt(netQuoted, 4)} ${destination_asset || targetCurrency}</div>`
     : '';
-  const netFeeLine = item.network_fee != null
-    ? `<div class="amount-rate monospace" style="color:var(--text-muted)">Taxa rede SideShift: ~$${fmt(item.network_fee, 4)}</div>`
+  const netFeeLine = data.network_fee != null
+    ? `<div class="amount-rate monospace" style="color:var(--text-muted)">Taxa rede SideShift: ~$${fmt(data.network_fee, 4)}</div>`
     : '';
-  const brlLine = item.effective_brl_per_usdg != null
-    ? `<div class="amount-rate monospace" style="color:var(--text-primary);margin-top:2px">R$ ${fmt(item.effective_brl_per_usdg, 4)} / ${destination_asset || targetCurrency}${item.spread_vs_usd_pct != null ? ` (Spread ${item.spread_vs_usd_pct >= 0 ? '+' : ''}${Number(item.spread_vs_usd_pct).toFixed(2)}%)` : ''}</div>`
+  const brlLine = data.effective_brl_per_usdg != null
+    ? `<div class="amount-rate monospace" style="color:var(--text-primary);margin-top:2px">R$ ${fmt(data.effective_brl_per_usdg, 4)} / ${destination_asset || targetCurrency}${data.spread_vs_usd_pct != null ? ` (Spread ${data.spread_vs_usd_pct >= 0 ? '+' : ''}${Number(data.spread_vs_usd_pct).toFixed(2)}%)` : ''}</div>`
     : '';
 
   const mainContent = isSuspended
