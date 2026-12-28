@@ -6,7 +6,7 @@
   <title>Swap Monitor</title>
   <meta name="description" content="Monitor de cotações DEPIX (Liquid) para USDG (Ethereum, Solana, Robinhood) via SideShift" />
   <link rel="icon" type="image/svg+xml" href="favicon.svg" />
-  <link rel="stylesheet" href="style.css?v=4" />
+  <link rel="stylesheet" href="style.css?v=5" />
   <!-- Calculadora (estilos isolados em #calculator-section) -->
   <link rel="stylesheet" href="calculator.css" />
   <!-- Chart.js via CDN -->
@@ -130,8 +130,12 @@
           <h3 class="btc-flow-title" id="btc-flow-title">₿ Fluxo SideSwap → OKX (DEPIX → L-BTC → Peg-Out BTC)</h3>
           <div class="btc-flow-subtitle" id="btc-flow-hint">Carregando dados da mempool e OKX...</div>
         </div>
-        <button type="button" class="calc-btn calc-btn-secondary calc-btn-sm" id="btc-flow-refresh" title="Atualizar mempool e OKX">
-          🔄 Atualizar
+        <button type="button" class="btc-flow-btn btc-flow-btn-secondary btc-flow-btn-sm" id="btc-flow-refresh" title="Atualizar mempool e OKX">
+          <svg class="btc-flow-btn-icon" viewBox="0 0 24 24" width="13" height="13" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true">
+            <path d="M21 12a9 9 0 1 1-2.64-6.36" />
+            <polyline points="21 3 21 9 15 9" />
+          </svg>
+          <span>Atualizar</span>
         </button>
       </div>
 
@@ -168,7 +172,7 @@
             <span>BTC líquido na OKX (após Peg-Out)</span>
             <input type="text" inputmode="decimal" id="btc-flow-btc" placeholder="0,00350000" />
           </label>
-          <button type="submit" class="calc-btn calc-btn-primary btc-flow-submit">Avaliar</button>
+          <button type="submit" class="btc-flow-btn btc-flow-btn-primary btc-flow-submit">Avaliar</button>
         </div>
         <div class="btc-flow-result" id="btc-flow-result" hidden>
           <span class="btc-flow-verdict" id="btc-flow-verdict">—</span>

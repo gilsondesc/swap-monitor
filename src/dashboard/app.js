@@ -632,6 +632,11 @@ function parsePtNumber(raw) {
 }
 
 async function fetchBtcFlow() {
+  const refreshBtn = document.getElementById('btc-flow-refresh');
+  if (refreshBtn) {
+    refreshBtn.disabled = true;
+    refreshBtn.classList.add('is-loading');
+  }
   try {
     const res = await fetch(`${API}/api/btc-flow`);
     if (!res.ok) return;
@@ -673,6 +678,11 @@ async function fetchBtcFlow() {
     evaluateBtcFlowInputs();
   } catch (err) {
     console.error('Erro ao carregar /api/btc-flow:', err);
+  } finally {
+    if (refreshBtn) {
+      refreshBtn.disabled = false;
+      refreshBtn.classList.remove('is-loading');
+    }
   }
 }
 
